@@ -30,6 +30,10 @@ function App() {
   const [showRt, setShowRt] = useState(false);
   const [showBaselines, setShowBaselines] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
+  const [xGridStep, setXGridStep] = useState('');
+  const [xLabelStep, setXLabelStep] = useState('');
+  const [yGridStep, setYGridStep] = useState('');
+  const [yLabelStep, setYLabelStep] = useState('');
   const [fontSize, setFontSize] = useState('11');
   const [lineWidth, setLineWidth] = useState('1');
   const [width, setWidth] = useState('1200');
@@ -166,6 +170,15 @@ function App() {
             <Check label="Peak baselines" checked={showBaselines} onChange={setShowBaselines} />
             <Check label="Grid" checked={showGrid} onChange={setShowGrid} />
             <div className="row">
+              <Field label="Time grid step (min)"><input type="number" min="0" step="any" placeholder="auto" value={xGridStep} onChange={(e) => setXGridStep(e.target.value)} /></Field>
+              <Field label="Time label step (min)"><input type="number" min="0" step="any" placeholder="auto" value={xLabelStep} onChange={(e) => setXLabelStep(e.target.value)} /></Field>
+            </div>
+            <div className="row">
+              <Field label="Signal grid step"><input type="number" min="0" step="any" placeholder="auto" value={yGridStep} onChange={(e) => setYGridStep(e.target.value)} /></Field>
+              <Field label="Signal label step"><input type="number" min="0" step="any" placeholder="auto" value={yLabelStep} onChange={(e) => setYLabelStep(e.target.value)} /></Field>
+            </div>
+            <p className="hint">Signal steps are in raw signal units (e.g. 1e6), not the scaled axis numbers.</p>
+            <div className="row">
               <Field label="Label size"><input type="number" min="6" max="40" step="1" value={fontSize} onChange={(e) => setFontSize(e.target.value)} /></Field>
               <Field label="Line width"><input type="number" min="0.2" max="10" step="0.1" value={lineWidth} onChange={(e) => setLineWidth(e.target.value)} /></Field>
             </div>
@@ -206,6 +219,10 @@ function App() {
                 showRetentionTimes={showRt}
                 showBaselines={showBaselines}
                 showGrid={showGrid}
+                xGridStep={numberOrNull(xGridStep)}
+                xLabelStep={numberOrNull(xLabelStep)}
+                yGridStep={numberOrNull(yGridStep)}
+                yLabelStep={numberOrNull(yLabelStep)}
                 labelFontSize={clamp(numberOrNull(fontSize) ?? 11, 4, 60)}
                 lineWidth={clamp(numberOrNull(lineWidth) ?? 1, 0.1, 20)}
                 width={clamp(numberOrNull(width) ?? 1200, 300, 8000)}

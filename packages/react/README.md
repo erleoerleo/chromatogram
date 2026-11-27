@@ -99,6 +99,8 @@ The wrapper `<div>` has `data-status="idle" | "loading" | "ready" | "error"` for
 | `showRetentionTimes` | `boolean` | `false` | Adds the retention time to each label. |
 | `showBaselines` | `boolean` | `false` | Draws each peak's integration baseline. |
 | `showGrid` | `boolean` | `true` | |
+| `xGridStep` / `xLabelStep` | `number \| null` | auto | Minutes between vertical grid lines / labelled time ticks. Unlabelled grid lines get a short tick. |
+| `yGridStep` / `yLabelStep` | `number \| null` | auto | Same for the signal axis, in raw (unscaled) signal units. Steps giving more than 1000 lines fall back to auto. |
 | `labelFontSize` | `number` | `11` | px. |
 | `lineWidth` | `number` | `1` | |
 | `width` / `height` | `number` | `1200` / `750` | SVG size and export size. |

@@ -16,6 +16,14 @@ export interface PlotOptions {
   showRetentionTimes: boolean;
   showBaselines: boolean;
   showGrid: boolean;
+  /** Minutes between vertical grid lines; null = automatic. */
+  xGridStep: number | null;
+  /** Minutes between labelled ticks on the time axis; null = automatic. */
+  xLabelStep: number | null;
+  /** Signal units (unscaled) between horizontal grid lines; null = automatic. */
+  yGridStep: number | null;
+  /** Signal units (unscaled) between labelled ticks on the signal axis; null = automatic. */
+  yLabelStep: number | null;
   /** Peak label font size in px. */
   labelFontSize: number;
   lineWidth: number;
@@ -35,6 +43,10 @@ export const DEFAULT_OPTIONS: PlotOptions = {
   showRetentionTimes: false,
   showBaselines: false,
   showGrid: true,
+  xGridStep: null,
+  xLabelStep: null,
+  yGridStep: null,
+  yLabelStep: null,
   labelFontSize: 11,
   lineWidth: 1,
   width: 1200,
@@ -196,11 +208,15 @@ export function renderSvg(chrom: Chromatogram, peaks: Peak[], options: Partial<P
     }
   }
 
-  const xStep = niceStep(t1 - t0, 10);
+  const xAuto = niceStep(t1 - t0, 10);
   const factor = axisFactor(Math.max(Math.abs(yLow), Math.abs(yHigh)));
-  const yStep = niceStep((yHigh - yLow) / factor, 10) * factor;
+  const yAuto = niceStep((yHigh - yLow) / factor, 10) * factor;
+  const xStep = stepOrAuto(o.xLabelStep, t1 - t0, xAuto);
+  const yStep = stepOrAuto(o.yLabelStep, yHigh - yLow, yAuto);
   const xTicks = ticks(t0, t1, xStep);
   const yTicks = ticks(yLow, yHigh, yStep);
+  const xGrid = ticks(t0, t1, stepOrAuto(o.xGridStep, t1 - t0, xAuto));
+  const yGrid = ticks(yLow, yHigh, stepOrAuto(o.yGridStep, yHigh - yLow, yAuto));
 
   const out: string[] = [];
   out.push(
@@ -218,17 +234,30 @@ export function renderSvg(chrom: Chromatogram, peaks: Peak[], options: Partial<P
   const grid: string[] = [];
   const tickMarks: string[] = [];
   const tickLabels: string[] = [];
+  const xLabelled = new Set<number>();
+  const yLabelled = new Set<number>();
   for (const t of xTicks) {
     const x = r(xs(t));
-    if (o.showGrid) grid.push(`M${x} ${top}V${top + plotH}`);
+    xLabelled.add(x);
     tickMarks.push(`M${x} ${top + plotH}v5`);
     tickLabels.push(`<text x="${x}" y="${top + plotH + 19}" text-anchor="middle">${formatTick(t, xStep)}</text>`);
   }
   for (const v of yTicks) {
     const y = r(ys(v));
-    if (o.showGrid) grid.push(`M${left} ${y}H${left + plotW}`);
+    yLabelled.add(y);
     tickMarks.push(`M${left} ${y}h-5`);
     tickLabels.push(`<text x="${left - 8}" y="${y}" dy="0.35em" text-anchor="end">${formatTick(v / factor, yStep / factor)}</text>`);
+  }
+  // Grid lines get a short minor tick where they don't coincide with a labelled tick.
+  for (const t of xGrid) {
+    const x = r(xs(t));
+    if (o.showGrid) grid.push(`M${x} ${top}V${top + plotH}`);
+    if (!xLabelled.has(x)) tickMarks.push(`M${x} ${top + plotH}v3`);
+  }
+  for (const v of yGrid) {
+    const y = r(ys(v));
+    if (o.showGrid) grid.push(`M${left} ${y}H${left + plotW}`);
+    if (!yLabelled.has(y)) tickMarks.push(`M${left} ${y}h-3`);
   }
   if (grid.length) out.push(`<path d="${grid.join('')}" stroke="#dcdcdc" stroke-width="1" fill="none"/>`);
   out.push(`<path d="${tickMarks.join('')}" stroke="#000" stroke-width="1" fill="none"/>`);
@@ -318,6 +347,13 @@ function tracePath(
   }
   flush();
   return parts.join('');
+}
+
+/** Max grid lines or labelled ticks per axis; finer user steps fall back to automatic. */
+const MAX_TICKS = 1000;
+
+function stepOrAuto(step: number | null | undefined, span: number, auto: number): number {
+  return step != null && step > 0 && Number.isFinite(step) && span / step <= MAX_TICKS ? step : auto;
 }
 
 function clampIndex(chrom: Chromatogram, minute: number, lo: number, hi: number): number {

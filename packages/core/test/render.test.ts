@@ -22,6 +22,18 @@ describe('scale helpers', () => {
 });
 
 describe('renderSvg', () => {
+  it('uses custom grid and label steps', () => {
+    const chrom = parseCh(fixture('synthetic-fid.ch'));
+    const svg = renderSvg(chrom, [], { timeStart: 10, timeEnd: 20, xGridStep: 0.5, xLabelStep: 2, yGridStep: 1e9 });
+    const xLabels = [...svg.matchAll(/text-anchor="middle">([\d.]+)<\/text>/g)].map((m) => m[1]);
+    expect(xLabels).toEqual(['10', '12', '14', '16', '18', '20']);
+    const gridPath = svg.match(/<path d="([^"]+)" stroke="#dcdcdc"/)![1];
+    expect(gridPath.match(/V/g)).toHaveLength(21);
+    // Too-fine steps fall back to automatic.
+    const fallback = renderSvg(chrom, [], { timeStart: 10, timeEnd: 20, xGridStep: 1e-6 });
+    expect(fallback.match(/<path d="([^"]+)" stroke="#dcdcdc"/)![1].match(/V/g)!.length).toBeLessThan(30);
+  });
+
   it('renders an FID chromatogram with peak labels', () => {
     const chrom = parseCh(fixture('synthetic-fid.ch'));
     const prc = decodePrc(fixture('synthetic-fid.prc'));
